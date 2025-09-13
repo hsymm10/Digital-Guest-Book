@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buku Tamu Digital</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/signature_pad/4.1.5/signature_pad.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    /* Variabel CSS untuk konsistensi */
+    :root {
+      --primary: #98D2C0;
+      --primary-dark: #7BBFA8;
+      --secondary: #98D2C0;
+      --danger: #F67280;
+      --warning: #F8B195;
+      --success: #98D2C0;
+      --info: #6C5B7B;
+      --light: #F6F8D5;
+      --dark: #355C7D;
+      --gray: #6C757D;
+      --border-radius: 8px;
+      --box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      --transition: all 0.3s ease;
+    }
+
+    /* Reset dan base styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      line-height: 1.6;
+      color: #355C7D;
+      background: #F6F8D5;
+      margin: 0;
+      padding-bottom: 60px;
+      position: relative;
+      min-height: 100vh;
+    }
+
+    h2 {
+      text-align: center;
+      margin: 1.5rem 0;
+      color: var(--dark);
+      font-weight: 600;
+    }
+
+    /* Navbar */
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--primary);
+      padding: 12px 20px;
+      flex-wrap: wrap;
+      color: white;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+
+    .navbar .logos {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .navbar .logos img {
+      width: 45px;
+      height: 45px;
+      object-fit: contain;
+      background: white;
+      padding: 4px;
+      border-radius: 50%;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .navbar .title {
+      font-weight: bold;
+      font-size: 1.1rem;
+      text-align: center;
+      flex: 1;
+      color: white;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+      margin: 0 10px;
+    }
+
+    /* Footer */
+    footer {
+      background: #98D2C0;
+      color: white;
+      text-align: center;
+      padding: 15px;
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      font-size: 0.9rem;
+    }
+
+    /* Form */
+    form {
+      max-width: 700px;
+      margin: 100px auto 30px;
+      background: #fff;
+      padding: 25px;
+      border-radius: var(--border-radius);
+      box-shadow: var(--box-shadow);
+      border: 1px solid var(--primary);
+    }
+
+    form p {
+      margin: 15px 0 8px;
+      font-weight: 500;
+      color: var(--dark);
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 15px;
+      margin: 8px 0;
+      border: 1px solid #ddd;
+      border-radius: var(--border-radius);
+      transition: var(--transition);
+      font-size: 1rem;
+      background-color: #F9F9F9;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(152, 210, 192, 0.3);
+      background-color: #fff;
+    }
+
+    input.error {
+      border: 2px solid var(--danger);
+      background: #ffe5e5;
+    }
+
+    canvas {
+      border: 2px solid var(--primary);
+      border-radius: var(--border-radius);
+      width: 100%;
+      max-width: 100%;
+      height: 200px;
+      display: block;
+      margin: 10px auto;
+      background: white;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .tools {
+      text-align: center;
+      margin: 15px 0 5px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: var(--border-radius);
+      cursor: pointer;
+      font-weight: 500;
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+      opacity: 0.9;
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .btn-clear {
+      background: var(--danger);
+      color: white;
+    }
+
+    .btn-line {
+      background: var(--info);
+      color: white;
+    }
+
+    .btn-free {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-save {
+      background: var(--dark);
+      color: white;
+      padding: 12px 20px;
+      font-size: 1rem;
+    }
+
+    .btn-edit {
+      background: var(--warning);
+      color: var(--dark);
+    }
+
+    .btn-hapus {
+      background: var(--danger);
+      color: white;
+    }
+
+    .btn-export {
+      background: var(--primary);
+      color: white;
+      margin: 5px;
+    }
+
+    /* Table container */
+    .table-container {
+      overflow-x: auto;
+      margin: 20px;
+      background: #fff;
+      border-radius: var(--border-radius);
+      box-shadow: var(--box-shadow);
+      padding: 10px;
+      border: 1px solid var(--primary);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0 auto;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 12px;
+      text-align: center;
+    }
+
+    th {
+      background: var(--primary);
+      color: white;
+      position: sticky;
+      top: 0;
+    }
+
+    tr:nth-child(even) {
+      background-color: #F6F8D5;
+    }
+
+    tr:hover {
+      background-color: rgba(152, 210, 192, 0.2);
+    }
+
+    img.ttd {
+      width: 120px;
+      height: auto;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      background: white;
+      padding: 5px;
+    }
+
+    /* Search input */
+    #searchInput {
+      width: 90%;
+      max-width: 400px;
+      margin: 20px auto;
+      display: block;
+      padding: 10px 15px;
+      border: 1px solid var(--primary);
+      border-radius: 30px;
+      font-size: 1rem;
+      background-color: #fff;
+    }
+
+    #searchInput:focus {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(152, 210, 192, 0.3);
+    }
+
+    .export-buttons {
+      text-align: center;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Mobile responsive */
+    @media (max-width: 768px) {
+      .navbar {
+        padding: 10px 15px;
+      }
+      
+      .navbar .title {
+        font-size: 0.95rem;
+        order: 3;
+        width: 100%;
+        margin-top: 10px;
+      }
+      
+      .navbar .logos {
+        justify-content: center;
+      }
+      
+      .navbar .logos img {
+        width: 35px;
+        height: 35px;
+      }
+
+      form {
+        margin: 120px 15px 30px;
+        padding: 20px;
+      }
+
+      canvas {
+        height: 180px;
+      }
+
+      .tools {
+        flex-direction: column;
+        align-items: center;
+      }
+      
+      .tools button {
+        width: 100%;
+        max-width: 250px;
+      }
+
+      th, td {
+        padding: 8px 6px;
+        font-size: 0.9rem;
+      }
+      
+      img.ttd {
+        width: 80px;
+      }
+      
+      .table-container {
+        margin: 10px;
+        padding: 5px;
+      }
+      
+      .btn-edit, .btn-hapus {
+        padding: 6px 10px;
+        font-size: 0.85rem;
+        margin: 2px 0;
+      }
+    }
+
+    @media (max-width: 480px) {
+      h2 {
+        font-size: 1.3rem;
+        margin: 1rem 0;
+      }
+      
+      input {
+        padding: 10px;
+      }
+      
+      th, td {
+        padding: 6px 4px;
+        font-size: 0.8rem;
+      }
+      
+      img.ttd {
+        width: 60px;
+      }
+      
+      .btn-edit, .btn-hapus {
+        display: block;
+        width: 100%;
+        margin: 5px 0;
+      }
+      
+      footer {
+        font-size: 0.8rem;
+        padding: 10px;
+      }
+    }
+
+    /* Animasi untuk interaksi */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    form, .table-container {
+      animation: fadeIn 0.5s ease;
+    }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--primary);
+      border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--primary-dark);
+    }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<div class="navbar">
+  <div class="logos">
+    <img src="img/osis.jpg" alt="Logo OSIS">
+    <img src="img/mpk.jpg" alt="Logo MPK">
+    <img src="img/kir.jpg" alt="Logo KIR">
+    <img src="img/gssi.jpg" alt="Logo GSSI">
+  </div>
+  <div class="title">Youth Science & Education Fair</div>
+</div>
+
+<h2>📖 Buku Tamu Digital</h2>
+<form id="bukuTamuForm">
+  <input type="text" id="nama" placeholder="Nama Lengkap" required>
+  <input type="text" id="sekolah" placeholder="Sekolah" required>
+  <input type="text" id="tempat" placeholder="Tempat Tinggal" required>
+  <input type="number" id="nohp" placeholder="No HandPhone" required>
+  <input type="email" id="gmail" placeholder="Gmail" required>
+
+  <p>Tanda Tangan:</p>
+  <canvas id="signature-pad" width="600" height="200"></canvas>
+
+  <div class="tools">
+    <button type="button" class="btn-free" onclick="setMode('free')">✏️ Mode Bebas</button>
+    <button type="button" class="btn-line" onclick="setMode('line')">📏 Garis Lurus</button>
+    <button type="button" class="btn-clear" onclick="clearSignature()">🗑️ Hapus</button>
+    <button type="submit" class="btn-save">💾 Simpan</button>
+  </div>
+</form>
+
+<h2>📋 Digital Guest Book</h2>
+
+<input type="text" id="searchInput" placeholder="🔍 search">
+
+<div class="export-buttons">
+  <button class="btn-export" onclick="exportPDF()">Export PDF</button>
+  <button class="btn-export" onclick="exportExcel()">Export Excel</button>
+</div>
+
+<div class="table-container">
+  <table id="tabelTamu">
+    <thead>
+      <tr>
+        <th>No</th>
+        <th>Nama</th>
+        <th>Sekolah</th>
+        <th>Tempat Tinggal</th>
+        <th>No HP</th>
+        <th>Gmail</th>
+        <th>Tanda Tangan</th>
+        <th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<!-- Footer -->
+<footer>
+  © Digital Guest Book - Youth Science & Education Fair | By hszam
+</footer>
+
+<script>
+/* === signature pad setup === */
+const canvas = document.getElementById("signature-pad");
+const signaturePad = new SignaturePad(canvas, {
+  minWidth: 1.5,
+  maxWidth: 2.5,
+  penColor: "black",
+  backgroundColor: "white"
+});
+let mode = "free"; let startPoint = null;
+function setMode(newMode) { mode = newMode; if (mode === "free") signaturePad.on(); else signaturePad.off(); }
+function clearSignature() { signaturePad.clear(); }
+canvas.addEventListener("mousedown", (e) => {
+  if (mode === "line") {
+    const rect = canvas.getBoundingClientRect();
+    startPoint = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+});
+canvas.addEventListener("mouseup", (e) => {
+  if (mode === "line" && startPoint) {
+    const rect = canvas.getBoundingClientRect();
+    const endPoint = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    const ctx = canvas.getContext("2d");
+    ctx.strokeStyle = "black"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(startPoint.x, startPoint.y); ctx.lineTo(endPoint.x, endPoint.y); ctx.stroke();
+    startPoint = null;
+  }
+});
+
+/* === data & render === */
+const form = document.getElementById("bukuTamuForm");
+const tabelBody = document.querySelector("#tabelTamu tbody");
+let dataTamu = JSON.parse(localStorage.getItem("dataTamu")) || [];
+let editIndex = -1;
+
+function renderTabel() {
+  const searchValue = document.getElementById("searchInput").value.toLowerCase();
+  tabelBody.innerHTML = "";
+  dataTamu
+    .filter(t => t.nama.toLowerCase().includes(searchValue) || t.sekolah.toLowerCase().includes(searchValue) || t.nohp.toLowerCase().includes(searchValue))
+    .forEach((tamu, index) => {
+      const row = `<tr>
+        <td>${index + 1}</td>
+        <td>${tamu.nama}</td>
+        <td>${tamu.sekolah}</td>
+        <td>${tamu.tempat}</td>
+        <td>${tamu.nohp}</td>
+        <td>${tamu.gmail}</td>
+        <td><img src="${tamu.ttd}" class="ttd"></td>
+        <td>
+          <button class="btn-edit" onclick="editData(${index})">Edit</button>
+          <button class="btn-hapus" onclick="hapusData(${index})">Hapus</button>
+        </td>
+      </tr>`;
+      tabelBody.innerHTML += row;
+    });
+}
+
+form.addEventListener("submit", function(e) {
+  e.preventDefault();
+  document.querySelectorAll("input").forEach(el => el.classList.remove("error"));
+
+  if (signaturePad.isEmpty()) {
+    alert("Harap isi tanda tangan!");
+    return;
+  }
+
+  const nama = document.getElementById("nama").value.trim();
+  const sekolah = document.getElementById("sekolah").value.trim();
+  const tempat = document.getElementById("tempat").value.trim();
+  const nohp = document.getElementById("nohp").value.trim();
+  const gmail = document.getElementById("gmail").value.trim().toLowerCase();
+  const ttd = canvas.toDataURL("image/png");
+
+  if (!/^08\d{8,13}$/.test(nohp)) {
+    alert("❌ No HP harus angka, diawali 08, dan minimal 10 digit.");
+    document.getElementById("nohp").classList.add("error");
+    return;
+  }
+  if (!/^[a-zA-Z0-9._%+-]+@gmail\.com$/.test(gmail)) {
+    alert("❌ Gmail harus valid dan menggunakan domain @gmail.com");
+    document.getElementById("gmail").classList.add("error");
+    return;
+  }
+  const isDuplicate = dataTamu.some((t, idx) => (t.nohp === nohp || t.gmail === gmail) && idx !== editIndex);
+  if (isDuplicate) {
+    alert("❌ No HP atau Gmail sudah terdaftar.");
+    document.getElementById("nohp").classList.add("error");
+    document.getElementById("gmail").classList.add("error");
+    return;
+  }
+
+  if (editIndex === -1) {
+    dataTamu.push({ nama, sekolah, tempat, nohp, gmail, ttd });
+  } else {
+    dataTamu[editIndex] = { nama, sekolah, tempat, nohp, gmail, ttd };
+    editIndex = -1;
+  }
+  localStorage.setItem("dataTamu", JSON.stringify(dataTamu));
+  form.reset(); signaturePad.clear(); renderTabel();
+});
+
+function editData(index) {
+  const tamu = dataTamu[index];
+  document.getElementById("nama").value = tamu.nama;
+  document.getElementById("sekolah").value = tamu.sekolah;
+  document.getElementById("tempat").value = tamu.tempat;
+  document.getElementById("nohp").value = tamu.nohp;
+  document.getElementById("gmail").value = tamu.gmail;
+  editIndex = index; signaturePad.clear();
+}
+function hapusData(index) {
+  if (confirm("Yakin hapus data ini?")) {
+    dataTamu.splice(index, 1);
+    localStorage.setItem("dataTamu", JSON.stringify(dataTamu));
+    renderTabel();
+  }
+}
+
+/* === Export PDF === */
+function exportPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF("l", "mm", "a4");
+  doc.text("📖 Daftar Buku Tamu", 14, 15);
+
+  const tableColumn = ["No", "Nama", "Sekolah", "Tempat Tinggal", "No HP", "Gmail", "Tanda Tangan"];
+  const searchValue = document.getElementById("searchInput").value.toLowerCase();
+  const filteredData = dataTamu.filter(t =>
+    t.nama.toLowerCase().includes(searchValue) ||
+    t.sekolah.toLowerCase().includes(searchValue) ||
+    t.nohp.toLowerCase().includes(searchValue)
+  );
+  const tableRows = filteredData.map((t, i) => [i + 1, t.nama, t.sekolah, t.tempat, t.nohp, t.gmail, ""]);
+
+  doc.autoTable({
+    head: [tableColumn],
+    body: tableRows,
+    startY: 25,
+    theme: "grid",
+    headStyles: { fillColor: [152, 210, 192] },
+    styles: { minCellHeight: 20 },
+    didDrawCell: function (data) {
+      if (data.column.index === 6 && data.row.section === 'body') {
+        const idx = data.row.index;
+        const ttd = filteredData[idx].ttd;
+        if (ttd) {
+          const cellWidth = data.cell.width - 4;
+          const cellHeight = data.cell.height - 4;
+          doc.addImage(ttd, "PNG", data.cell.x + 2, data.cell.y + 2, cellWidth, cellHeight);
+        }
+      }
+    },
+    didDrawPage: function (data) {
+      let pageSize = doc.internal.pageSize;
+      let pageHeight = pageSize.height ? pageSize.height : pageSize.getHeight();
+      doc.text(`Halaman ${doc.internal.getNumberOfPages()}`, data.settings.margin.left, pageHeight - 5);
+    }
+  });
+  doc.save("buku_tamu.pdf");
+}
+
+/* === Export Excel === */
+function exportExcel() {
+  const searchValue = document.getElementById("searchInput").value.toLowerCase();
+  const filteredData = dataTamu.filter(t =>
+    t.nama.toLowerCase().includes(searchValue) ||
+    t.sekolah.toLowerCase().includes(searchValue) ||
+    t.nohp.toLowerCase().includes(searchValue)
+  );
+  const ws = XLSX.utils.json_to_sheet(filteredData.map((t, i) => ({
+    No: i + 1, Nama: t.nama, Sekolah: t.sekolah, "Tempat Tinggal": t.tempat, "No HP": t.nohp, Gmail: t.gmail
+  })));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "BukuTamu");
+  XLSX.writeFile(wb, "buku_tamu.xlsx");
+}
+document.getElementById("searchInput").addEventListener("input", renderTabel);
+renderTabel();
+</script>
+
+</body>
+</html>
